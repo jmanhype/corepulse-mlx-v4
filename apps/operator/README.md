@@ -1,6 +1,17 @@
 # Operator
 
-**TODO: Add description**
+Operator protocol and implementations for composable computation in hypergraph workflows. This module defines the core `Operator` behaviour and provides common operator implementations for building complex data processing pipelines.
+
+## Included Operators
+
+- **MapOperator** - Applies transformations to input values
+- **SequenceOperator** - Executes operators in sequential order
+- **ParallelOperator** - Runs multiple operators concurrently
+- **LLMOperator** - Language model integration (stub implementation)
+
+## Usage
+
+Operators are composable building blocks that implement the `call/1` callback, accepting and returning maps for flexible data flow.
 
 ## Installation
 

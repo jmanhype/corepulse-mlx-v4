@@ -1,6 +1,16 @@
 # HypergraphAgent
 
-**TODO: Add description**
+Multi-agent protocol and sample agent implementations for the hypergraph system. This module defines the core `HypergraphAgent` behaviour that enables agents to participate in distributed workflows with consistent interfaces.
+
+## Features
+
+- **Agent protocol** - Standard `act/1` callback for agent implementations
+- **BasicAgent** - Example agent demonstrating the protocol
+- **Extensible** - Easy to create custom agents by implementing the behaviour
+
+## Usage
+
+Agents implement the `HypergraphAgent` behaviour and provide an `act/1` function that processes input maps and returns output maps, enabling seamless composition in hypergraph workflows.
 
 ## Installation
 

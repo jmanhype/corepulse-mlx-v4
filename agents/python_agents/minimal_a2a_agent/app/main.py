@@ -1,11 +1,11 @@
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import StreamingResponse, JSONResponse
-from typing import AsyncGenerator
+from typing import AsyncGenerator, Dict, Any
 import asyncio
 
 app = FastAPI(title="Minimal Python A2A Agent")
 
-AGENT_CARD = {
+AGENT_CARD: Dict[str, Any] = {
     "id": "pyagent1",
     "name": "Python Agent",
     "version": "0.1.0",
@@ -16,12 +16,12 @@ AGENT_CARD = {
 }
 
 @app.get("/api/agent_card")
-def get_agent_card():
+def get_agent_card() -> Dict[str, Any]:
     """Return this agent's card for discovery."""
     return AGENT_CARD
 
 @app.post("/api/agent_card")
-def register_agent_card(card: dict):
+def register_agent_card(card: Dict[str, Any]) -> Dict[str, Any]:
     """Accept and echo agent card registration (stub for demo)."""
     return {"status": "ok", "card": card}
 
@@ -33,7 +33,7 @@ async def stream_task_progress() -> AsyncGenerator[bytes, None]:
     yield b'{"type": "result", "payload": {"result": "done"}}\n'
 
 @app.post("/api/a2a")
-async def a2a_endpoint(request: Request):
+async def a2a_endpoint(request: Request) -> StreamingResponse | JSONResponse:
     """Accept A2A messages and stream responses if requested. Handles task_request, task_chunk, agent_event, and errors."""
     body = await request.json()
     # Strict error check FIRST
