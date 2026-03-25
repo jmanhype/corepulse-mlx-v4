@@ -1,416 +1,82 @@
-# Hypergraph Agents Umbrella
+# corepulse-mlx-v4
 
-[![CI](https://github.com/<your-org>/hypergraph_agents_umbrella/actions/workflows/ci.yml/badge.svg)](https://github.com/<your-org>/hypergraph_agents_umbrella/actions/workflows/ci.yml)
-[![Lint](https://img.shields.io/badge/lint-passing-brightgreen)](#)
-[![Python](https://img.shields.io/badge/python-3.9%2B-blue)](#)
-[![Elixir](https://img.shields.io/badge/elixir-1.16%2B-purple)](#)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+> **Note:** Despite the repository name suggesting a CorePulse/MLX project, the actual codebase is an Elixir/Python multi-language agent framework called "Hypergraph Agents Umbrella." The repo name is a misnomer.
 
-> **A multi-language, high-performance agentic AI framework for distributed workflows and A2A (Agent-to-Agent) communication in Elixir and Python.**
+## What this actually is
 
----
+An Elixir umbrella application implementing Agent-to-Agent (A2A) communication with a companion Python agent. Uses NATS for distributed event streaming, Phoenix for the web layer, and Docker Compose to orchestrate the full stack.
 
-## Overview
+## Components
 
-Hypergraph Agents is a modular, extensible platform for building, orchestrating, and connecting intelligent agents across languages and runtimes. It provides:
-- **A2A protocol** for secure, structured agent messaging and negotiation
-- **Distributed event streaming** (NATS, Phoenix PubSub)
-- **Workflow engine** for graph-based, parallel, and sequential execution
-- **Multi-language agent support** (Elixir, Python, more coming)
-- **Observability** (Prometheus, OpenTelemetry, structured logging)
-- **Robust developer experience** with clear APIs, tests, and docs
+| Component | Language | Description |
+|---|---|---|
+| `apps/a2a_agent_web` | Elixir/Phoenix | A2A protocol handler, agent registry, workflow engine |
+| `agents/python_agents/minimal_a2a_agent` | Python/FastAPI | Minimal A2A-compliant agent for interop testing |
+| NATS server | -- | Message broker for cross-language event streaming |
+| Prometheus + Grafana | -- | Metrics collection and dashboards |
 
----
+## Stack
 
-## Table of Contents
-- [Overview](#overview)
-- [Directory Structure](#directory-structure)
-- [Architecture](#architecture)
-- [Quick Start](#quick-start)
-- [DevOps & Local Development](#devops--local-development)
-- [Multi-Language Agent Support](#multi-language-agent-support)
-- [A2A Protocol: Message Schema](#a2a-protocol-message-schema)
-- [API Examples](#api-examples)
-- [Contributing](#contributing)
-- [License](#license)
+- Elixir >= 1.16, Phoenix
+- Python >= 3.9, FastAPI, uvicorn
+- NATS 2.10
+- Docker Compose
 
----
+## Quick start
 
-Hypergraph Agents is a modular, extensible platform for building, orchestrating, and connecting intelligent agents across languages and runtimes. It provides:
-- **A2A protocol** for secure, structured agent messaging and negotiation
-- **Distributed event streaming** (NATS, Phoenix PubSub)
-- **Workflow engine** for graph-based, parallel, and sequential execution
-## Directory Structure
+```bash
+# Start the full stack (Elixir, Python, NATS, Prometheus, Grafana)
+docker compose up --build
 
-```
-hypergraph_agents_umbrella/
-  agents/
-    python_agents/
-      minimal_a2a_agent/   # Reference Python A2A agent
-  apps/
-    a2a_agent_web/        # Main Elixir A2A agent
-    ...
-  config/                 # System config
-  ...
-```
+# Or start components individually:
+# Elixir agent
+cd apps/a2a_agent_web && mix deps.get && mix phx.server
 
----
-
-## Architecture
-
-```mermaid
-graph TD;
-  subgraph Elixir
-    A2A["A2A Agent (Elixir)"]
-    EventBus["EventBus (NATS/PubSub)"]
-    Registry["Agent Registry"]
-    Orchestrator["Workflow Engine (XCS)"]
-  end
-  subgraph Python
-    PyAgent["Minimal A2A Agent (Python)"]
-  end
-  User[(User/API Client)]
-  A2A <--> EventBus
-  A2A <--> Registry
-  A2A <--> Orchestrator
-  A2A <--> PyAgent
-  PyAgent <--> EventBus
-  User --> A2A
-  User --> PyAgent
-```
-
----
-
-## More Diagrams
-
-### Event Streaming Sequence Diagram
-
-```mermaid
-sequenceDiagram
-    participant Elixir as Elixir Agent
-    participant NATS as NATS Server
-    participant Python as Python Agent
-
-    Elixir->>NATS: Publish event (task_request)
-    Python->>NATS: Subscribe to subject
-    NATS-->>Python: Delivers event
-    Python->>NATS: Publish event (result)
-    NATS-->>Elixir: Delivers result
-```
-
-### Agent Registration Flow
-
-```mermaid
-sequenceDiagram
-    participant AgentA as Agent A (Elixir)
-    participant AgentB as Agent B (Python)
-    AgentA->>AgentB: GET /api/agent_card
-    AgentB-->>AgentA: Agent Card JSON
-    AgentA->>AgentB: POST /api/agent_card (register)
-    AgentB-->>AgentA: Status OK
-```
-
----
-
-## Quick Start
-
-### 1. Clone & Install
-```sh
-git clone <this-repo-url>
-cd hypergraph_agents_umbrella
-```
-
-### 2. Start Elixir Agent
-```sh
-cd apps/a2a_agent_web
-mix deps.get
-mix phx.server
-```
-
-### 3. Start Python Agent
-```sh
+# Python agent
 cd agents/python_agents/minimal_a2a_agent
-python -m venv .venv
-source .venv/bin/activate
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 5001
 ```
 
----
+## A2A message schema
 
-## DevOps & Local Development
+| Field | Type | Required | Description |
+|---|---|---|---|
+| type | string | Yes | `task_request`, `result`, `status_update`, `agent_discovery`, `negotiation` |
+| sender | string | Yes | Agent ID |
+| recipient | string | Yes | Agent ID |
+| payload | map | Yes | Message-specific data |
+| task_id | string | No | Task identifier |
+| timestamp | string | No | ISO 8601 |
 
-Hypergraph Agents ships with a modern developer experience for local development, testing, and CI/CD:
+## Endpoints
 
-### Docker Compose
-- **Spin up the entire stack (Elixir agent, Python agent, NATS, Prometheus, Grafana) with one command:**
-  ```sh
-  make up
-  # or
-  docker compose up --build
-  ```
-- **Stop everything:**
-  ```sh
-  make down
-  # or
-  docker compose down
-  ```
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/agent_card` | Returns agent metadata for discovery |
+| POST | `/api/a2a` | Receives A2A messages, validates, triggers orchestration |
+| GET | `/metrics` | Prometheus-compatible metrics |
 
-### Makefile Automation
-- **Run all tests (Elixir & Python):**
-  ```sh
-  make test
-  ```
-- **Run only Elixir or Python tests:**
-  ```sh
-  make test-elixir
-  make test-python
-  ```
-- **Lint/format check for both stacks:**
-  ```sh
-  make lint
-  ```
+## Observability
 
-### CI/CD
-- **GitHub Actions** runs all tests for both agents on every push and pull request (see [.github/workflows/ci.yml](.github/workflows/ci.yml)).
-- Ensures cross-language compatibility and prevents regressions.
+- Prometheus scrapes both agents at `/metrics`
+- Grafana available at `http://localhost:3000` (default: admin/admin)
+- Metrics: `a2a_messages_total`, `a2a_orchestrations_total`, `a2a_errors_total`
 
-### Observability
-- **Prometheus** scrapes metrics from both agents.
-- **Grafana** available at [http://localhost:3000](http://localhost:3000) (default login: `admin`/`admin`).
-- Prometheus config in [`config/prometheus.yml`](config/prometheus.yml).
+## Testing
 
-### Developer Workflow
-1. Clone the repo and start the stack: `make up`
-2. Develop in Elixir or Python (hot reload supported)
-3. Run tests: `make test`
-4. Monitor metrics at [http://localhost:9090](http://localhost:9090) (Prometheus) and [http://localhost:3000](http://localhost:3000) (Grafana)
-5. Open a PR—CI will run all tests automatically
-
----
-
-## API Examples
-
-### Register Python Agent with Elixir (cURL)
-```sh
-curl -X POST http://localhost:4000/api/agent_card \
-  -H "Content-Type: application/json" \
-  -d @agents/python_agents/minimal_a2a_agent/agent_card.json
+```bash
+make test          # Run all tests (Elixir + Python)
+make test-elixir   # Elixir tests only
+make test-python   # Python tests only
+make lint          # Lint both stacks
 ```
 
-### Send A2A Task Request (Python)
-```python
-import httpx
-msg = {
-    "type": "task_request",
-    "sender": "pyagent1",
-    "recipient": "agent1",
-    "payload": {"task_id": "t1", "stream": True}
-}
-r = httpx.post("http://localhost:4000/api/a2a", json=msg)
-print(r.json())
-```
+## Status
 
-### Send A2A Task Request (Elixir)
-```elixir
-msg = %{
-  type: "task_request",
-  sender: "agent1",
-  recipient: "pyagent1",
-  payload: %{task_id: "t1", stream: true}
-}
-HTTPoison.post!("http://localhost:5001/api/a2a", Jason.encode!(msg), ["Content-Type": "application/json"])
-```
+Prototype. The A2A protocol handles task requests, agent discovery, and negotiation messages. Streaming task progress is implemented. The Python agent is minimal (stub responses for discovery and negotiation). No production deployment has been done.
 
-### Streaming Task Progress (cURL)
-```sh
-curl -N -X POST http://localhost:5001/api/a2a \
-  -H "Content-Type: application/json" \
-  -d '{"type": "task_request", "sender": "agent1", "recipient": "pyagent1", "payload": {"task_id": "t1", "stream": true}}'
-```
+## License
 
-### Agent Discovery (Python)
-```python
-import httpx
-msg = {
-    "type": "agent_discovery",
-    "sender": "agent1",
-    "recipient": "pyagent1",
-    "payload": {}
-}
-r = httpx.post("http://localhost:5001/api/a2a", json=msg)
-print(r.json())
-```
-
-### Error Handling Example (Elixir)
-```elixir
-msg = %{type: nil, sender: "agent1", recipient: "pyagent1", payload: %{}}
-HTTPoison.post!("http://localhost:5001/api/a2a", Jason.encode!(msg), ["Content-Type": "application/json"])
-# => Returns 400 with error message
-```
-
----
-
-## Multi-Language Agent Support
-
-- **Elixir Agent:** Full-featured, with A2A protocol, registry, event streaming, metrics, and workflow engine.
-- **Python Agent:** Minimal, A2A-compliant FastAPI implementation for interoperability and testing.
-  - See [`agents/python_agents/minimal_a2a_agent/README.md`](agents/python_agents/minimal_a2a_agent/README.md) for details.
-
-### Cross-Language Integration
-- Agents can register with each other via `/api/agent_card`.
-- Agents exchange A2A messages via `/api/a2a` (supports streaming).
-- See [test_a2a_interop.py](agents/python_agents/minimal_a2a_agent/test_a2a_interop.py) for Python <-> Elixir tests.
-
----
-
-## A2A Protocol: Message Schema
-
-## A2A API Documentation
-
-### Message Schema
-
-| Field      | Type     | Required | Description                                 | Example                |
-|------------|----------|----------|---------------------------------------------|------------------------|
-| type       | atom     | Yes      | Message type (`:task_request`, `:result`, `:status_update`, `:agent_discovery`, `:negotiation`) | `"task_request"`       |
-| sender     | string   | Yes      | Agent ID or card                            | `"agent1"`             |
-| recipient  | string   | Yes      | Agent ID or card                            | `"agent2"`             |
-| payload    | map      | Yes      | Message-specific data (see below)           | `%{graph: ..., ...}`   |
-| task_id    | string   | No       | Task identifier                             | `"task-123"`           |
-| timestamp  | string   | No       | ISO8601 timestamp                           | `"2025-04-19T01:40:00Z"`|
-
-#### Example: Task Request
-
-```json
-{
-  "type": "task_request",
-  "sender": "agent1",
-  "recipient": "agent2",
-  "payload": {
-    "graph": { "nodes": [], "edges": [] },
-    "agent_map": {},
-    "input": {}
-  },
-  "task_id": "task-123",
-  "timestamp": "2025-04-19T01:40:00Z"
-}
-```
-
-#### Example: Agent Discovery
-
-```json
-{
-  "type": "agent_discovery",
-  "sender": "agent1",
-  "recipient": "agent2",
-  "payload": {}
-}
-```
-**Stub Response:**
-```json
-{
-  "status": "ok",
-  "info": "Agent discovery message received (stub)"
-}
-```
-
-#### Example: Negotiation
-
-```json
-{
-  "type": "negotiation",
-  "sender": "agent1",
-  "recipient": "agent2",
-  "payload": {"proposal": "foo", "details": {}}
-}
-```
-**Stub Response:**
-```json
-{
-  "status": "ok",
-  "info": "Negotiation message received (stub)"
-}
-```
-
-#### Error Response Example
-
-```json
-{
-  "status": "error",
-  "error": "Missing required fields: type, sender, recipient, payload"
-}
-```
-
-### Endpoints
-
-#### `GET /api/agent_card`
-Returns agent metadata for discovery.
-
-**Response Example:**
-```json
-{
-  "name": "A2A Agent",
-  "version": "0.1.0",
-  "description": "Phoenix A2A agent interface"
-}
-```
-
-#### `POST /api/a2a`
-Receives an A2A message, validates it, and triggers agent orchestration. Returns results or errors as JSON.
-
----
-
-## Contributing
-
-We welcome contributions! To get started:
-- Fork the repo and create a feature branch
-- Follow our [coding standards](.ai/rules/python-dev.md) and use type annotations, docstrings, and tests
-- Use `make lint` and `make test` before submitting a PR
-- For major changes, open an issue to discuss first
-- See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines (if present)
-
-### Advanced Guidelines
-- All Python and Elixir code must use typing annotations and descriptive docstrings (PEP257 for Python).
-- All new features and bugfixes require tests. Use `pytest` for Python and `mix test` for Elixir.
-- Place all tests in `/test` or `/tests` directories and ensure they are fully type-annotated.
-- Use `ruff` for Python linting and `mix format` for Elixir formatting.
-- Document new endpoints or protocol changes in the relevant Markdown files.
-- All configuration should use environment variables and be documented in the README or `docs/configuration.md`.
-- Major changes should be discussed in an issue before submitting a PR.
-- See `.ai/rules/python-dev.md` for AI-friendly coding practices and contribution rules.
-
----
-
-## Monitoring & Observability
-
-### Prometheus Metrics
-
-This agent exposes a Prometheus-compatible metrics endpoint at:
-
-- `GET /metrics`
-
-You can scrape this endpoint using Prometheus and visualize metrics in Grafana or similar dashboards.
-
-#### Example Metrics Exposed
-- `a2a_messages_total{type="task_request"}` — Total A2A messages received by type
-- `a2a_orchestrations_total` — Total orchestrations executed
-- `a2a_negotiations_total{result="accepted|rejected"}` — Negotiations by result
-- `a2a_errors_total` — Error responses
-
-#### Example Prometheus scrape config
-```yaml
-scrape_configs:
-  - job_name: 'a2a_agent_web'
-    static_configs:
-      - targets: ['localhost:4000']  # Replace 4000 with your port
-    metrics_path: /metrics
-```
-
-#### How to Use
-1. Start your Phoenix app (`mix phx.server`).
-2. Visit `http://localhost:4000/metrics` to view metrics.
-3. Add the above scrape config to your Prometheus `prometheus.yml`.
-4. Build dashboards/alerts in Grafana as needed.
-
-For more details, see the source in `a2a_agent_web/lib/a2a_agent_web_web/a2a_message.ex` and controller logic.
-
+MIT
