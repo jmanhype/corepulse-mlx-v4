@@ -1,6 +1,14 @@
 # Engine
 
-**TODO: Add description**
+Hypergraph execution engine for multi-agent workflows. The Engine module provides graph-based operator execution with automatic dependency resolution and support for both sequential and parallel execution modes.
+
+## Features
+
+- **Topological sorting** for automatic dependency resolution
+- **Sequential execution** for deterministic workflows
+- **Parallel execution** for performance-critical applications
+- **Input/output validation** via operator specifications
+- **Level-based parallelization** (nodes at same depth run concurrently)
 
 ## Installation
 
